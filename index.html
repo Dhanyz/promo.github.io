@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title id="title"></title>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <link rel="stylesheet" href="style.css">
+</head>
+<body onload="member()">
+
+    <!-- CHAP form (tetap dari MikroTik) -->
+    $(if chap-id)
+    <form name="sendin" action="$(link-login-only)" method="post">
+        <input type="hidden" name="username" />
+        <input type="hidden" name="password" />
+        <input type="hidden" name="dst" value="$(link-orig)" />
+        <input type="hidden" name="popup" value="true" />
+    </form>
+    <script src="md5.js"></script>
+    <script>
+        function doLogin() {
+            document.sendin.username.value = document.login.username.value;
+            document.sendin.password.value = hexMD5('$(chap-id)' + document.login.password.value + '$(chap-challenge)');
+            document.sendin.submit();
+            return false;
+        }
+    </script>
+    $(endif)
+
+    <div id="main" class="main">
+        <div class="box">
+            <img src="logo.png" width="100%" height="auto" style="-webkit-filter: drop-shadow(3px 3px 5px #000);">
+        </div>
+
+        <!-- Info dari API -->
+        <div class="info">
+            <marquee id="promo-marquee">Memuat info...</marquee>
+        </div>
+
+        <div class="box">
+            <button id="btnvrc" class="small-button" onclick="voucher();"><i class="icon icon-ticket">&#xe802;</i> Voucher</button>
+            <button id="btnmem" class="small-button" onclick="member();"><i class="icon icon-user-circle-o">&#xf2be;</i> Member</button>
+        </div>
+
+        <div class="box" id="infologin"></div>
+
+        <form autocomplete="off" name="login" action="$(link-login-only)" method="post" $(if chap-id) onsubmit="return doLogin()" $(endif)>
+            <input type="hidden" name="dst" value="$(link-orig)" />
+            <input type="hidden" name="popup" value="true" />
+            <input class="username" name="username" type="text" value="$(username)" />
+            <input class="password" name="password" placeholder="Password" type="hidden" />
+            <button class="button" type="submit"><i class="icon icon-login">&#xe803;</i> Login</button>
+        </form>
+
+        <button id="qr" class="button" onclick="window.location='https://laksa19.github.io/myqr';">
+            <i class="icon icon-qrcode">&#xe801;</i> Scan QR Code
+        </button>
+
+        $(if error)<div class="notice">$(error)</div>$(endif)
+    </div>
+
+    <!-- POPUP IKLAN (dari API) -->
+    <div id="popupIklan" class="popup-overlay">
+        <div class="popup">
+            <div class="close-btn" onclick="closePopup()">&times;</div>
+            <div class="content">
+                <h3 id="popup-title">Memuat...</h3>
+                <p id="popup-message">...</p>
+                <!-- Opsional: tombol WA -->
+                <!-- <a href="https://wa.me/6282350051008" class="btn-wa" target="_blank">💬 Chat WA</a> -->
+            </div>
+        </div>
+    </div>
+
+    <div class="box" style="color:#fff; margin-top: 20px;">
+        <i>Copyright &copy; 2025 Laksamadi for Om Drakula</i><br />
+        <i>Powered by <a style="color:#fff; text-decoration:underline;" href="https://laksa19.github.io">Mikhmon</a></i>
+    </div>
+
+    <script>
+        // Ambil data promo dari JSON
+        fetch('promo.json?' + Date.now()) // ? + timestamp = hindari cache
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('promo-marquee').textContent = data.marquee;
+                document.getElementById('popup-title').textContent = data.popup_title;
+                document.getElementById('popup-message').textContent = data.popup_message;
+
+                // Update WhatsApp link jika perlu
+                // document.querySelector('.btn-wa').href = 'https://wa.me/' + data.whatsapp.replace(/\D/g,'');
+            })
+            .catch(err => {
+                console.error('Gagal muat promo:', err);
+                document.getElementById('promo-marquee').textContent = 'INFO: Chat WA +62 823-5005-1008';
+            });
+
+        // === LOGIKA MODE LOGIN ===
+        var hostname = window.location.hostname;
+        document.getElementById('title').innerHTML = hostname + " > login";
+        document.login.username.focus();
+
+        var infologin = document.getElementById('infologin');
+        infologin.innerHTML = "Masukkan Kode Voucher<br>kemudian klik login.";
+
+        var username = document.login.username;
+        var password = document.login.password;
+        username.placeholder = "Kode Voucher";
+
+        function setpass() {
+            username.value = username.value;
+            password.value = username.value;
+        }
+        username.onkeyup = setpass;
+
+        function voucher() {
+            username.focus();
+            username.onkeyup = setpass;
+            username.placeholder = "Kode Voucher";
+            username.style = "border-radius:0.75rem;";
+            password.type = "hidden";
+            infologin.innerHTML = "Masukkan Kode Voucher<br>kemudian klik login.";
+        }
+
+        function member() {
+            username.focus();
+            username.onkeyup = "";
+            username.placeholder = "Username";
+            username.style = "border-radius:0.75rem 0.75rem 0px 0px;";
+            password.type = "password";
+            infologin.innerHTML = "Masukkan Username dan Password<br>kemudian klik login.";
+        }
+
+        // Popup muncul setelah 1 detik
+        window.onload = function () {
+            setTimeout(() => {
+                document.getElementById('popupIklan').classList.add('show');
+            }, 1000);
+        };
+
+        function closePopup() {
+            document.getElementById('popupIklan').classList.remove('show');
+            localStorage.setItem('popupClosed', Date.now());
+        }
+    </script>
+</body>
+</html>
